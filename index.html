@@ -140,7 +140,8 @@ tr.total.big td{font-size:16px;border-top:2px solid var(--ink)}
 td.num{white-space:nowrap;padding-top:10px}
 textarea{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:6px 8px;width:100%;min-width:0;resize:none;overflow:hidden;line-height:1.4;display:block}
 textarea:hover{border-color:var(--line)} textarea:focus{background:var(--bg);border-color:var(--accent);outline:none}
-td{vertical-align:top} td.num,td .icon{vertical-align:top}.w-num{width:96px}.w-qty{width:110px}
+td{vertical-align:top} td.num,td .icon{vertical-align:top}.w-num{width:96px}
+td.due{font-weight:700;color:var(--warn);white-space:nowrap;padding-top:10px} td.due.zero{color:var(--ok);font-weight:600}.w-qty{width:110px}
 
 input.planned{font-weight:700}
 a.clink{display:inline-block;font-size:12px;font-weight:600;color:var(--accent);margin:2px 0 0 8px;text-decoration:none}
@@ -341,6 +342,7 @@ select.want.yes{color:var(--ok);font-weight:700} select.want.no{color:var(--bad)
     <div class="grid">
       <div class="stat"><h3>Budžets</h3><div class="v" id="sPlanned">–</div><div class="s" id="sTarget">no mērķa</div><div class="bar"><i id="sBar" style="width:0"></i></div></div>
       <div class="stat"><h3>Samaksāts</h3><div class="v" id="sPaid">–</div><div class="s" id="sLeft">atlikums</div></div>
+      <div class="stat"><h3>Vēl jāmaksā</h3><div class="v" id="sDue">–</div><div class="s" id="sDueSub">pēc faktiskajām vai plānotajām summām</div></div>
       <div class="stat"><h3>Viesi</h3><div class="v" id="sGuests">–</div><div class="s" id="sGuestsSub">apstiprinājuši</div></div>
       <div class="stat"><h3>Uz vienu viesi</h3><div class="v" id="sPer">–</div><div class="s" id="sPerSub">plānotās izmaksas ar rezervi</div></div>
     </div>
@@ -384,9 +386,9 @@ select.want.yes{color:var(--ok);font-weight:700} select.want.no{color:var(--bad)
       <table id="budgetTable">
         <thead><tr>
           <th>Pozīcija</th><th class="num">Daudzums</th><th class="num">Cena €</th><th class="num">Plānots €</th>
-          <th class="num">Faktiski €</th><th class="num">Samaksāts €</th><th>Piezīmes</th><th></th>
+          <th class="num">Faktiski €</th><th class="num">Samaksāts €</th><th class="num">Jāmaksā €</th><th>Piezīmes</th><th></th>
         </tr></thead>
-        <tbody id="budgetBody"><tr><td colspan="8" class="empty">Ielādē budžetu…</td></tr></tbody>
+        <tbody id="budgetBody"><tr><td colspan="9" class="empty">Ielādē budžetu…</td></tr></tbody>
       </table>
     </div>
     <form class="toolbar" id="catForm" style="margin-top:12px">
@@ -507,6 +509,6 @@ select.want.yes{color:var(--ok);font-weight:700} select.want.no{color:var(--bad)
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=2026-11-21f"></script>
+<script src="app.js?v=2026-12-16"></script>
 </body>
 </html>
