@@ -57,7 +57,10 @@
     const pct = target ? Math.min(100, t.total / target * 100) : 0;
     $("#sBar").style.width = pct + "%"; $("#sBar").classList.toggle("over", t.total > target);
     $("#sPaid").textContent = eur(t.paid);
-    $("#sLeft").textContent = "vēl jāmaksā ~" + eur(Math.max(0, t.best - t.paid));
+    const due = budget.reduce((s,r)=>s+dueOf(r),0), open = budget.filter(r => dueOf(r) > 0.005).length;
+    $("#sLeft").textContent = t.best ? Math.round(t.paid / t.best * 100) + "% no kopējās summas" : "";
+    $("#sDue").textContent = eur(due);
+    $("#sDueSub").textContent = open ? `${open} ${open === 1 ? "pozīcija" : "pozīcijās"} vēl nav samaksāts pilnībā` : "viss samaksāts";
     const g = guestStats();
     // reālie viesi = visi sarakstā, izņemot atteikušos (ar personu skaitu)
     const real = g.all - g.no;
@@ -95,6 +98,9 @@
     const base = Array.isArray(settings.budget_cats) ? settings.budget_cats : CATS;
     return [...base, ...[...new Set(budget.map(r => r.cat))].filter(c => c && !base.includes(c))];
   }
+  // cik vēl jāmaksā: faktiskā summa (ja ievadīta), citādi plānotā, mīnus samaksātais
+  function dueOf(r){ const act = r.actual == null || r.actual === "" ? null : num(r.actual); return Math.max(0, (act !== null ? act : planned(r)) - num(r.paid)); }
+  const dueCell = v => `<td class="num due${v > 0.005 ? "" : " zero"}">${v > 0.005 ? eur(v) : "✓"}</td>`;
   function renderBudget(){
     if(isEditing("#budgetBody")){ pending.budget = true; return; }
     const body = $("#budgetBody");
@@ -103,8 +109,8 @@
     const cats = budgetCats();
     cats.forEach(cat => {
       const rows = budget.filter(r => r.cat === cat).sort((a,b) => num(a.order) - num(b.order));
-      const sp = rows.reduce((s,r)=>s+planned(r),0), sa = rows.reduce((s,r)=>s+(r.actual==null||r.actual===""?0:num(r.actual)),0), spd = rows.reduce((s,r)=>s+num(r.paid),0);
-      html += `<tr class="cat"><td colspan="3">${esc(cat)}</td><td class="num">${eur(sp)}</td><td class="num">${sa?eur(sa):""}</td><td class="num">${spd?eur(spd):""}</td><td></td><td><button class="del" data-act="delcat" data-cat="${esc(cat)}" title="Dzēst visu sadaļu">Dzēst sadaļu</button></td></tr>`;
+      const sp = rows.reduce((s,r)=>s+planned(r),0), sa = rows.reduce((s,r)=>s+(r.actual==null||r.actual===""?0:num(r.actual)),0), spd = rows.reduce((s,r)=>s+num(r.paid),0), sdue = rows.reduce((s,r)=>s+dueOf(r),0);
+      html += `<tr class="cat"><td colspan="3">${esc(cat)}</td><td class="num">${eur(sp)}</td><td class="num">${sa?eur(sa):""}</td><td class="num">${spd?eur(spd):""}</td>${rows.length ? dueCell(sdue) : "<td></td>"}<td></td><td><button class="del" data-act="delcat" data-cat="${esc(cat)}" title="Dzēst visu sadaļu">Dzēst sadaļu</button></td></tr>`;
       rows.forEach(r => {
         const act = r.actual == null || r.actual === "" ? "" : r.actual;
         html += `<tr data-id="${esc(r.id)}">
@@ -114,15 +120,16 @@
           <td class="num"><input class="w-num planned" type="number" step="1" min="0" data-f="planned" value="${Math.round(planned(r))}" title="Var ierakstīt summu, cena tiks pārrēķināta" aria-label="Plānots"></td>
           <td class="num"><input class="w-num" type="number" step="0.01" min="0" data-f="actual" value="${esc(act)}" placeholder="–" aria-label="Faktiski"></td>
           <td class="num"><input class="w-num" type="number" step="0.01" min="0" data-f="paid" value="${num(r.paid)||""}" placeholder="0" aria-label="Samaksāts"></td>
+          ${dueCell(dueOf(r))}
           <td><textarea class="w-note grow" rows="1" data-f="note" aria-label="Piezīmes">${esc(r.note)}</textarea>${r.range ? `<div class="hint">Tipiski LV: ${esc(r.range)}</div>` : ""}</td>
           <td><button class="del" data-act="del" title="Dzēst pozīciju">Dzēst</button></td></tr>`;
       });
-      html += `<tr class="addrow"><td colspan="8"><button data-act="add" data-cat="${esc(cat)}">+ Pievienot pozīciju</button></td></tr>`;
+      html += `<tr class="addrow"><td colspan="9"><button data-act="add" data-cat="${esc(cat)}">+ Pievienot pozīciju</button></td></tr>`;
     });
     const t = totals(), target = num(settings.target), diff = target - t.total;
-    html += `<tr class="total"><td colspan="3">Starpsumma</td><td class="num">${eur(t.p)}</td><td class="num">${eur(t.a)}</td><td class="num">${eur(t.paid)}</td><td colspan="2"></td></tr>
-      <tr class="total"><td colspan="3">Rezerve (${Math.round(num(settings.reserve)*100)}%)</td><td class="num">${eur(t.reserve)}</td><td colspan="4"></td></tr>
-      <tr class="total big"><td colspan="3">KOPĀ</td><td class="num">${eur(t.total)}</td><td colspan="4" class="${diff>=0?"pos":"neg"}">${diff>=0 ? eur(diff)+" zem mērķa" : eur(-diff)+" virs mērķa"} · mērķis <input class="w-num" type="number" step="100" min="0" data-target="1" value="${num(settings.target)}" aria-label="Budžeta mērķis"> €</td></tr>`;
+    html += `<tr class="total"><td colspan="3">Starpsumma</td><td class="num">${eur(t.p)}</td><td class="num">${eur(t.a)}</td><td class="num">${eur(t.paid)}</td>${dueCell(budget.reduce((s,r)=>s+dueOf(r),0))}<td colspan="2"></td></tr>
+      <tr class="total"><td colspan="3">Rezerve (${Math.round(num(settings.reserve)*100)}%)</td><td class="num">${eur(t.reserve)}</td><td colspan="5"></td></tr>
+      <tr class="total big"><td colspan="3">KOPĀ</td><td class="num">${eur(t.total)}</td><td colspan="5" class="${diff>=0?"pos":"neg"}">${diff>=0 ? eur(diff)+" zem mērķa" : eur(-diff)+" virs mērķa"} · mērķis <input class="w-num" type="number" step="100" min="0" data-target="1" value="${num(settings.target)}" aria-label="Budžeta mērķis"> €</td></tr>`;
     body.innerHTML = html; labelCells($("#budgetTable")); autosize(body);
   }
   function askDel(msg){ return window.confirm(msg + "\n\nŠo nevarēs atsaukt."); }
